@@ -131,11 +131,11 @@ satellites:
     norad: 60246
     tags: [AX100]
     frequency: 437.185e6
-    bandwidth: 80e3
+    bandwidth: 128e3
     gain: 30
-    sample_rate: 96e3
+    sample_rate: 384e3
     lo_offset: 100e3
-    # Temporary AX100 Mode 5 debugging: always record, keep IQ at 96 kS/s.
+    # Temporary AX100 Mode 5 debugging: always record.
     priority: 7
     iq_upload: always
     decoder:
@@ -146,8 +146,7 @@ satellites:
         container: ghcr.io/xarantolus/groundstation/ax100-decoder:latest
         min_size_bytes: 1
         env:
-          # 96 kS/s fits at most 32000 baud (filter cutoff 1.5 x baud < 48 kHz).
-          BAUD_RATE: [1200, 2400, 4800, 9600, 19200]
+          BAUD_RATE: [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200]
           # Narrow FSK (gr-satellites: 750 Hz at 2k4); the 0.75*baud default
           # loses its packets.
           DEVIATION: 750
@@ -236,11 +235,11 @@ satellites:
     norad: 63211
     tags: [AX100]
     frequency: 436.200e6
-    bandwidth: 80e3
+    bandwidth: 128e3
     gain: 30
-    sample_rate: 96e3
+    sample_rate: 384e3
     lo_offset: 100e3
-    # Temporary AX100 Mode 5 debugging: always record, keep IQ at 96 kS/s.
+    # Temporary AX100 Mode 5 debugging: always record.
     priority: 7
     decoder:
       - name: waterfall
@@ -250,8 +249,7 @@ satellites:
         container: ghcr.io/xarantolus/groundstation/ax100-decoder:latest
         min_size_bytes: 1
         env:
-          # 96 kS/s fits at most 32000 baud (filter cutoff 1.5 x baud < 48 kHz).
-          BAUD_RATE: [1200, 2400, 4800, 9600, 19200]
+          BAUD_RATE: [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200]
     iq_upload: always
 
   - name: SNIPE-1
@@ -318,11 +316,11 @@ satellites:
     norad: 43804
     tags: [AX100]
     frequency: 437.775e6
-    bandwidth: 80e3
+    bandwidth: 128e3
     gain: 30
-    sample_rate: 96e3
+    sample_rate: 384e3
     lo_offset: 100e3
-    # Temporary AX100 Mode 5 debugging: always record, keep IQ at 96 kS/s.
+    # Temporary AX100 Mode 5 debugging: always record.
     priority: 7
     decoder:
       - name: waterfall
@@ -332,18 +330,17 @@ satellites:
         container: ghcr.io/xarantolus/groundstation/ax100-decoder:latest
         min_size_bytes: 1
         env:
-          # 96 kS/s fits at most 32000 baud (filter cutoff 1.5 x baud < 48 kHz).
-          BAUD_RATE: [1200, 2400, 4800, 9600, 19200]
+          BAUD_RATE: [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200]
     iq_upload: always
   - name: UND ROADS 1
     norad: 64535
     tags: [AX100]
     frequency: 435.400e6
-    bandwidth: 80e3
+    bandwidth: 128e3
     gain: 30
-    sample_rate: 96e3
+    sample_rate: 384e3
     lo_offset: 100e3
-    # Temporary AX100 Mode 5 debugging: always record, keep IQ at 96 kS/s.
+    # Temporary AX100 Mode 5 debugging: always record.
     priority: 7
     decoder:
       - name: waterfall
@@ -353,19 +350,18 @@ satellites:
         container: ghcr.io/xarantolus/groundstation/ax100-decoder:latest
         min_size_bytes: 1
         env:
-          # 96 kS/s fits at most 32000 baud (filter cutoff 1.5 x baud < 48 kHz).
-          BAUD_RATE: [1200, 2400, 4800, 9600, 19200]
+          BAUD_RATE: [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200]
 
     iq_upload: always
   - name: UND ROADS 2
     norad: 64549
     tags: [AX100]
     frequency: 435.400e6
-    bandwidth: 80e3
+    bandwidth: 128e3
     gain: 30
-    sample_rate: 96e3
+    sample_rate: 384e3
     lo_offset: 100e3
-    # Temporary AX100 Mode 5 debugging: always record, keep IQ at 96 kS/s.
+    # Temporary AX100 Mode 5 debugging: always record.
     priority: 7
     decoder:
       - name: waterfall
@@ -375,8 +371,7 @@ satellites:
         container: ghcr.io/xarantolus/groundstation/ax100-decoder:latest
         min_size_bytes: 1
         env:
-          # 96 kS/s fits at most 32000 baud (filter cutoff 1.5 x baud < 48 kHz).
-          BAUD_RATE: [1200, 2400, 4800, 9600, 19200]
+          BAUD_RATE: [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200]
     iq_upload: always
   - name: BEE-1000
     norad: 66650
