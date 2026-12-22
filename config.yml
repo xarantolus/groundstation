@@ -155,7 +155,8 @@ satellites:
     tags: [AX100]
     frequency: 435.950e6
     bandwidth: 128e3
-    gain: 30
+    # Gain experiment (2026-12-22): 34 instead of 30, compare frames per pass with earlier passes.
+    gain: 34
     sample_rate: 384e3
     lo_offset: 100e3
     priority: 6
