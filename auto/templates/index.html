@@ -238,6 +238,7 @@ function fmtDurationCell(pass, now){
   return `${pass.pass_info.duration_minutes.toFixed(1)}m`;
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmtRate(bps){ return bps > 0 ? `${fmtBytes(bps)}/s` : '–'; }
 function fmtBytes(n){
   if (!n || n < 0) return '0 B';
   if (n < 1024) return `${Math.round(n)} B`;
@@ -330,11 +331,15 @@ function renderTransfers(){
   const body = document.getElementById('transfers-body');
   const parts = [];
   if (state.active_transfers.length){
+    const totalRate = state.active_transfers.reduce((a, t) => a + (t.rate_bps||0), 0);
+    if (state.active_transfers.length > 1){
+      parts.push(`<div class="dim">Total upload: ${fmtRate(totalRate)}</div>`);
+    }
     for (const t of state.active_transfers){
       const pct = Math.max(0, Math.min(100, t.progress||0));
       const label = escapeHtml(t.label || t.source_path.split(/[\\/]/).pop());
       const sizeStr = t.total > 0
-        ? `${fmtBytes(t.copied)} / ${fmtBytes(t.total)}`
+        ? `${fmtBytes(t.copied)} / ${fmtBytes(t.total)} · ${fmtRate(t.rate_bps)}`
         : 'starting…';
       parts.push(`<div class="xfer"><span class="xfer-label">${label}</span><div class="xfer-bar"><div class="xfer-fill" style="width:${pct}%"></div></div><div class="xfer-pct">${pct.toFixed(1)}%</div><div class="xfer-size">${sizeStr}</div></div>`);
     }
@@ -357,7 +362,7 @@ function renderTransfers(){
       const cls = c.status === 'ok' ? 'xfer-ok' : 'xfer-fail';
       const mark = c.status === 'ok' ? '✓' : '✗';
       const label = escapeHtml(c.label || c.source_path.split(/[\\/]/).pop());
-      parts.push(`<div class="xfer-done"><span class="${cls}">${mark}</span> ${label} <span style="float:right;color:#888">${fmtTime(c.ts)}</span></div>`);
+      parts.push(`<div class="xfer-done"><span class="${cls}">${mark}</span> ${label} <span style="float:right;color:#888">${c.avg_bps > 0 ? fmtRate(c.avg_bps) + ' · ' : ''}${fmtTime(c.ts)}</span></div>`);
     }
   }
   body.innerHTML = parts.join("");
@@ -500,13 +505,13 @@ function applyEvent(ev){
       x = {request_id: ev.request_id, source_path: ev.source_path, destination_path: '', label: null, copied: 0, total: 0, progress: 0};
       state.active_transfers.push(x);
     }
-    x.copied = ev.copied; x.total = ev.total;
+    x.copied = ev.copied; x.total = ev.total; x.rate_bps = ev.rate_bps || 0;
     x.progress = ev.total > 0 ? (ev.copied / ev.total * 100) : 0;
     renderTransfers();
   } else if (t === 'transfer_completed'){
     state.active_transfers = state.active_transfers.filter(x => x.request_id !== ev.request_id);
     state.queued_transfers = state.queued_transfers.filter(x => x.request_id !== ev.request_id);
-    state.completed_transfers.push({request_id: ev.request_id, source_path: ev.source_path, label: ev.label, status: 'ok', ts: ev.ts});
+    state.completed_transfers.push({request_id: ev.request_id, source_path: ev.source_path, label: ev.label, status: 'ok', ts: ev.ts, size: ev.size || 0, avg_bps: ev.duration_s > 0 ? ev.size / ev.duration_s : 0});
     if (state.completed_transfers.length > 100) state.completed_transfers.splice(0, state.completed_transfers.length - 100);
     renderTransfers();
   } else if (t === 'transfer_failed'){

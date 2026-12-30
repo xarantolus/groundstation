@@ -28,6 +28,7 @@ class TransferView(BaseModel):
     copied: int = 0
     total: int = 0
     progress: float = 0.0  # 0..100
+    rate_bps: float = 0.0  # smoothed bytes/s
 
 
 class QueuedTransferView(BaseModel):
@@ -46,6 +47,8 @@ class CompletedTransferView(BaseModel):
     label: str | None = None
     status: str  # "ok" | "fail"
     ts: datetime.datetime
+    size: int = 0
+    avg_bps: float = 0.0
 
 
 class LogLine(BaseModel):
@@ -208,6 +211,7 @@ class ViewModel:
                 existing.copied = event.copied
                 existing.total = event.total
                 existing.progress = progress
+                existing.rate_bps = event.rate_bps
             else:
                 self.active_transfers[event.request_id] = TransferView(
                     request_id=event.request_id,
@@ -216,6 +220,7 @@ class ViewModel:
                     copied=event.copied,
                     total=event.total,
                     progress=progress,
+                    rate_bps=event.rate_bps,
                 )
         elif isinstance(event, E.TransferCompleted):
             self.active_transfers.pop(event.request_id, None)
@@ -227,6 +232,8 @@ class ViewModel:
                     label=event.label,
                     status="ok",
                     ts=event.ts,
+                    size=event.size,
+                    avg_bps=(event.size / event.duration_s) if event.duration_s > 0 else 0.0,
                 )
             )
         elif isinstance(event, E.TransferFailed):

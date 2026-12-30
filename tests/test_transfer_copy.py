@@ -88,3 +88,14 @@ def test_size_mismatch_is_an_error_and_keeps_destination_absent(tmp_path, monkey
     with pytest.raises(OSError, match="incomplete"):
         _copy(src, dst)
     assert not os.path.exists(dst)
+
+
+def test_rate_meter_smooths_throughput():
+    from auto.transfer import _RateMeter
+
+    m = _RateMeter()
+    assert m.update(0.0, 0) == 0.0
+    assert m.update(1.0, 1_000_000) == 1_000_000
+    r = m.update(2.0, 3_000_000)  # instantaneous 2 MB/s, smoothed toward it
+    assert 1_000_000 < r < 2_000_000
+    assert m.last_bytes == 3_000_000

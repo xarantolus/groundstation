@@ -163,6 +163,8 @@ class TransferProgress(_EventBase):
     source_path: str
     copied: int
     total: int
+    # Smoothed upload throughput in bytes/s (0 until two samples exist).
+    rate_bps: float = 0.0
 
 
 class TransferCompleted(_EventBase):
@@ -171,6 +173,10 @@ class TransferCompleted(_EventBase):
     source_path: str
     destination_path: str
     label: str | None = None
+    # Size of the uploaded file and the wall-clock time the copy took, so
+    # the average throughput can be shown / logged. 0 when unknown.
+    size: int = 0
+    duration_s: float = 0.0
 
 
 class TransferFailed(_EventBase):

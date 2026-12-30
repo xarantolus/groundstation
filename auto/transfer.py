@@ -58,6 +58,25 @@ def _is_disk_full(error: BaseException) -> bool:
     return "no space left on device" in msg or "enospc" in msg
 
 
+class _RateMeter:
+    """Exponentially smoothed throughput (bytes/s) from (time, bytes) samples."""
+
+    def __init__(self, alpha: float = 0.3) -> None:
+        self._alpha = alpha
+        self._t: Optional[float] = None
+        self._b = 0
+        self.rate = 0.0
+        self.last_bytes = 0
+
+    def update(self, now: float, copied: int) -> float:
+        self.last_bytes = copied
+        if self._t is not None and now > self._t and copied >= self._b:
+            inst = (copied - self._b) / (now - self._t)
+            self.rate = inst if self.rate == 0.0 else self._alpha * inst + (1 - self._alpha) * self.rate
+        self._t, self._b = now, copied
+        return self.rate
+
+
 class TransferService:
     """Event-driven transfer worker pool.
 
@@ -257,12 +276,13 @@ class TransferService:
                     return
                 logger.error("compression failed for %s: %s — uploading raw", original_source, e)
 
-        async def report(copied: int, total: int) -> None:
+        async def report(copied: int, total: int, rate_bps: float = 0.0) -> None:
             progress = E.TransferProgress(
                 request_id=req.id,
                 source_path=original_source,
                 copied=copied,
                 total=total,
+                rate_bps=rate_bps,
             )
             async with self._active_lock:
                 self._active[req.id] = progress
@@ -272,6 +292,8 @@ class TransferService:
         # this, a 1 GB file at 50 MB/s would fire 30k+ bus events.
         last_emit = [0.0]
         last_copied = [0]
+        rate = _RateMeter()
+        copy_started = time.monotonic()
 
         def throttled(copied: int, total: int) -> None:
             now = time.monotonic()
@@ -280,6 +302,7 @@ class TransferService:
                 return
             last_emit[0] = now
             last_copied[0] = copied
+            rate_bps = rate.update(now, copied)
             # Loop may already be closed if we're shutting down while the
             # executor thread is still running. run_coroutine_threadsafe
             # would create the coroutine and then raise before scheduling
@@ -287,7 +310,7 @@ class TransferService:
             # awaited". Skip cleanly and close the coroutine ourselves.
             if loop.is_closed():
                 return
-            coro = report(copied, total)
+            coro = report(copied, total, rate_bps)
             try:
                 asyncio.run_coroutine_threadsafe(coro, loop)
             except RuntimeError:
@@ -333,12 +356,24 @@ class TransferService:
             self._active.pop(req.id, None)
         await self._state.transfer_tombstone_async(req.id)
 
+        duration = time.monotonic() - copy_started
+        size = rate.last_bytes
         event = E.TransferCompleted(
             request_id=req.id,
             source_path=original_source,
             destination_path=working_dest,
             label=req.label,
+            size=size,
+            duration_s=round(duration, 2),
         )
+        if size > 0 and duration > 0:
+            logger.info(
+                "uploaded %s: %.1f MB in %.0fs (%.2f MB/s)",
+                req.label or os.path.basename(original_source),
+                size / 1e6,
+                duration,
+                size / duration / 1e6,
+            )
         self._completed_tail.append(event)
         await asyncio.get_running_loop().run_in_executor(
             self._state._executor(),

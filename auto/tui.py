@@ -152,13 +152,17 @@ class _TUIRenderable:
                     lines.append(
                         f"[cyan]↑[/cyan] {label} "
                         f"[bold]{pct:5.1f}%[/bold] "
-                        f"[dim]({_format_bytes(t.copied)}/{_format_bytes(t.total)})[/dim]"
+                        f"[dim]({_format_bytes(t.copied)}/{_format_bytes(t.total)})[/dim] "
+                        f"[magenta]{_format_rate(t.rate_bps)}[/magenta]"
                     )
                 else:
                     lines.append(
                         f"[cyan]↑[/cyan] {label} "
                         f"[dim]({_format_bytes(t.copied)} copied)[/dim]"
                     )
+            if len(snap.active_transfers) > 1:
+                total_rate = sum(t.rate_bps for t in snap.active_transfers)
+                lines.append(f"[dim]total {_format_rate(total_rate)}[/dim]")
         elif not snap.queued_transfers:
             lines.append("[dim]no active transfers[/dim]")
 
@@ -173,7 +177,8 @@ class _TUIRenderable:
                 label = c.label or os.path.basename(c.source_path)
                 ts = c.ts.strftime("%H:%M:%S")
                 mark = "✓" if c.status == "ok" else "✗"
-                lines.append(f"[{color}]{mark} {label}[/{color}] [dim]({ts})[/dim]")
+                speed = f", {_format_rate(c.avg_bps)}" if c.avg_bps > 0 else ""
+                lines.append(f"[{color}]{mark} {label}[/{color}] [dim]({ts}{speed})[/dim]")
 
         return Panel(Group(*[Text.from_markup(l) for l in lines]), title="Transfers")
 
@@ -267,6 +272,10 @@ def _level_style(level: str) -> str:
         "INFO": "",
         "DEBUG": "dim",
     }.get(level.upper(), "")
+
+
+def _format_rate(bps: float) -> str:
+    return f"{_format_bytes(bps)}/s" if bps > 0 else "– /s"
 
 
 def _format_bytes(n: float) -> str:
