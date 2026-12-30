@@ -48,6 +48,21 @@ And it can also make sense to add these crontab entries (`sudo crontab -e`):
 0 0 * * * podman builder prune -f --filter "until=336h"
 ```
 
+#### Keeping the NAS mount safe
+If the share is not mounted, anything written to the mount point lands on the local disk underneath it, which silently fills up and is hidden once the share comes back. Two guards help:
+
+- Set `nas_require_mount: true` in `config.yml`. Uploads are then held (and retried every minute) while `nas_directory` is not a mount point.
+- Make the empty mount point immutable while the share is unmounted, so stray writes fail immediately: `sudo umount /mnt/nas && sudo chattr +i /mnt/nas` (use your `nas_directory`; the mounted share is not affected).
+
+If the mount unit keeps failing with `start-limit-hit`, let systemd retry forever with a drop-in for the mount and automount units (`systemctl edit <unit>`) containing:
+
+```
+[Unit]
+StartLimitIntervalSec=0
+```
+
+To find data that was written under the mount point, bind-mount `/` somewhere, make that bind private (`mount --bind / /run/rootview && mount --make-private /run/rootview`) and look at `/run/rootview<nas_directory>`; a non-recursive bind does not include the share.
+
 #### Installation
 Some dependencies need to be installed for this all to work:
 

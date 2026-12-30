@@ -481,6 +481,9 @@ satellites:
           PIPELINE_NAME: sstv_decoder
 
 nas_directory: /mnt/nas
+# Hold uploads while nas_directory is not mounted instead of writing into the
+# empty mount point on the local disk.
+nas_require_mount: true
 
 pass_elevation_threshold_deg: 10
 pass_start_threshold: 5

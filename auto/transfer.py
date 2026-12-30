@@ -29,6 +29,9 @@ DISK_FULL_BACKOFF_INITIAL = 60
 DISK_FULL_BACKOFF_MAX = 600
 MAX_DISK_RETRIES = 60
 
+# Seconds to wait before re-checking when the NAS is not mounted.
+NAS_UNMOUNTED_WAIT = 60
+
 
 def uploaded_file_for(
     p: Pass,
@@ -233,6 +236,16 @@ class TransferService:
                     will_retry=False,
                 )
             )
+            return
+
+        if getattr(self._cfg, "nas_require_mount", False) and not os.path.ismount(self._cfg.nas_directory):
+            # Share is not mounted: writing now would land on the local disk
+            # underneath the mount point. Wait and requeue; no attempt is used.
+            logger.warning(
+                "%s is not mounted, holding upload of %s", self._cfg.nas_directory, original_source
+            )
+            await asyncio.sleep(NAS_UNMOUNTED_WAIT)
+            await self._bus.publish(E.TransferQueued(request=req))
             return
 
         await self._bus.publish(

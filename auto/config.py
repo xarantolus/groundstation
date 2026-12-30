@@ -119,6 +119,7 @@ def load_config(path: str) -> GroundstationConfig:
         cfg = GroundstationConfig(
             satellites=satellites,
             nas_directory=raw["nas_directory"],
+            nas_require_mount=bool(raw.get("nas_require_mount", False)),
             location_lat=_env_float("LOCATION_LAT"),
             location_lon=_env_float("LOCATION_LON"),
             location_alt=_env_float("LOCATION_ALT"),
@@ -148,7 +149,8 @@ def load_config(path: str) -> GroundstationConfig:
         sys.stderr.write(f"{path}: {e}\n")
         raise SystemExit(2) from None
 
-    os.makedirs(cfg.nas_directory, exist_ok=True)
+    if not cfg.nas_require_mount:
+        os.makedirs(cfg.nas_directory, exist_ok=True)
     return cfg
 
 

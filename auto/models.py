@@ -301,6 +301,9 @@ class GroundstationConfig(BaseModel):
 
     satellites: List[Satellite]
     nas_directory: str
+    # When true, nothing is written to nas_directory while it is not a mount
+    # point (an unmounted share would otherwise fill the local disk).
+    nas_require_mount: bool = False
     location_lat: float
     location_lon: float
     location_alt: float

@@ -99,3 +99,27 @@ def test_rate_meter_smooths_throughput():
     r = m.update(2.0, 3_000_000)  # instantaneous 2 MB/s, smoothed toward it
     assert 1_000_000 < r < 2_000_000
     assert m.last_bytes == 3_000_000
+
+
+def test_unmounted_nas_holds_upload(tmp_path, monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+
+    from auto import transfer as T
+    from auto.models import TransferRequest
+
+    src = tmp_path / "a.bin"
+    src.write_bytes(b"x")
+    published = []
+
+    class Bus:
+        async def publish(self, ev):
+            published.append(ev)
+
+    monkeypatch.setattr(T, "NAS_UNMOUNTED_WAIT", 0)
+    cfg = SimpleNamespace(nas_require_mount=True, nas_directory=str(tmp_path / "nas"))
+    svc = T.TransferService(cfg, Bus(), state=None)
+    req = TransferRequest(id="1", source_path=str(src), destination_path=str(tmp_path / "nas" / "a.bin"))
+    asyncio.run(svc._process(req, asyncio.new_event_loop()))
+    assert [type(e).__name__ for e in published] == ["TransferQueued"]
+    assert not (tmp_path / "nas").exists()
